@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirate Gauss-Jordan</title>
+<style>
+:root{--forest:#23483d;--green:#477765;--sage:#e5eee7;--cream:#f7f4ec;--paper:#fffefa;--ink:#263a32;--muted:#718078;--line:#d9e1d8;--rust:#c56b4d;--rust-pale:#f7e9e1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(135deg,#1f4037 0%,#315e4d 68%,#567b65 100%);color:#fff;padding:34px 18px 38px;text-align:center;border-bottom:5px solid var(--rust)}
+header h1{margin:0;font-size:clamp(24px,5vw,36px);letter-spacing:.2px}
+header p{margin:8px 0 0;color:#e0ebe2;font-size:14px;letter-spacing:.3px}
+main{max-width:1200px;margin:24px auto;padding:0 14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px;box-shadow:0 8px 22px #263a3210}
+h2{font-size:19px;margin:0 0 15px;color:var(--forest);display:flex;align-items:center;gap:9px}
+h2:before{content:"";display:inline-block;width:5px;height:20px;border-radius:5px;background:var(--rust)}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:700;color:var(--forest)}
+input[type=number]{width:112px;padding:10px 11px;border:1px solid #cbd7cc;border-radius:10px;font:inherit;background:#fff}
+input:focus{outline:2px solid #9bb9a5;outline-offset:1px}
+button{border:0;border-radius:10px;padding:11px 15px;font:650 14px system-ui;cursor:pointer;background:var(--forest);color:white;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.09);transform:translateY(-1px)}
+button.secondary{background:var(--sage);color:var(--forest);border:1px solid #d2dfd4}
+button.danger{background:#a94f3d}
+button:disabled{opacity:.48;cursor:not-allowed;transform:none}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.hint{font-size:13px;color:var(--muted);margin:13px 0 0}
+.status{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--sage);border-left:4px solid var(--green);color:var(--forest);white-space:pre-wrap}
+.matrix-wrap{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:12px;background:white}
+table.matrix{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.matrix th,.matrix td{border-right:1px solid #e7ece6;border-bottom:1px solid #e7ece6;text-align:center;min-width:76px;padding:3px;background:white}
+.matrix th{position:sticky;top:0;background:#e8efe8;z-index:2;font-size:12px;color:var(--forest)}
+.matrix td:first-child,.matrix th:first-child{position:sticky;left:0;z-index:1;min-width:38px;background:#f0f2e9}
+.matrix th:first-child{z-index:3}
+.matrix input{width:70px;min-width:0;border:1px solid transparent;border-radius:6px;padding:7px 3px;text-align:center;font:13px ui-monospace,monospace;background:transparent;color:var(--ink)}
+.matrix input:focus{outline:2px solid #8eae98;background:#fbfdf9}
+.output{font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto;max-height:65vh;background:#f8f8f2;border:1px solid var(--line);padding:14px;border-radius:12px;color:#34483d}
+.step-list{display:flex;flex-direction:column;gap:13px;white-space:normal;overflow:visible;max-height:none;background:transparent;border:0;padding:0;font:inherit}
+.step-card{border:1px solid #d8e3d8;border-left:5px solid var(--green);border-radius:13px;background:#fffefa;padding:16px 17px;box-shadow:0 4px 12px #263a3208}
+.step-card summary{cursor:pointer;color:var(--forest);font-size:16px;font-weight:750;list-style:none;display:flex;align-items:center;gap:9px}
+.step-card summary::-webkit-details-marker{display:none}
+.step-card summary:before{content:"＋";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--sage);color:var(--forest);font-size:14px}
+.step-card[open] summary:before{content:"−";background:var(--rust-pale);color:#9b503a}
+.step-items{margin:18px 0 0;padding-left:30px}
+.step-item{padding:0 0 22px 2px;margin:0 0 18px;border-bottom:1px solid #e7ece5}
+.step-item:last-child{border-bottom:0;margin-bottom:0}
+.step-desc{font-size:15px;line-height:1.6;margin:15px 0;color:#354c40}
+.step-text-list{margin:12px 0;padding-left:28px}
+.step-text-list li{padding:7px 0;line-height:1.55}
+.step-matrix-wrap{overflow:auto;max-width:100%;padding:8px 0 10px}
+.step-matrix{border-collapse:separate;border-spacing:0;margin:0 auto;font:650 14px ui-monospace,monospace;color:#2c4438;border:1px solid #9eb5a2;border-radius:8px;overflow:hidden}
+.step-matrix td{border-right:1px solid #b9cbbd;border-bottom:1px solid #b9cbbd;min-width:64px;height:54px;text-align:center;padding:8px;background:#edf3eb}
+.step-matrix tr:nth-child(even) td{background:#fffefa}
+.step-matrix tr:last-child td{border-bottom:0}
+.step-matrix td:last-child{border-right:0}
+.step-note{font-size:13px;color:var(--muted);margin-top:12px}
+.step-num{font-weight:800;color:#a6533d}
+.small{font-size:12px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:24px 16px;font-size:13px}
+@media(max-width:600px){.panel{padding:15px;border-radius:14px}.controls{align-items:stretch}.field{flex:1}.field input{width:100%}button{flex:1}.step-card{padding:14px}.step-card summary{font-size:15px}}
+</style>
+</head>
+<body>
+<header><h1>⚓ Pirate Gauss-Jordan</h1><p>Kalkulator Matriks • Metode Gauss–Jordan (RREF)</p></header>
+<main>
+<section class="panel">
+<h2>Pengaturan Matriks</h2>
+<div class="controls">
+ <div class="field"><label for="rows">Jumlah baris (1–1000)</label><input id="rows" type="number" min="1" max="1000" value="3"></div>
+ <div class="field"><label for="cols">Jumlah kolom (1–1000)</label><input id="cols" type="number" min="1" max="1000" value="3"></div>
+ <button id="resize">Buat / Ubah Matriks</button>
+</div>
+<div class="actions">
+<button id="calculate">Hitung RREF</button><button class="secondary" id="zeros">Isi semua dengan 0</button>
+<button class="secondary" id="paste">Paste dari Excel</button><button class="secondary" id="copyInput">Salin matriks input</button>
+<button class="secondary" id="copyResult" disabled>Salin hasil</button><button class="secondary" id="download" disabled>Unduh hasil .txt</button>
+<button class="danger" id="reset">Reset</button>
+</div>
+<p class="hint">Ukuran maksimum 1000 × 1000 (ukuran awal 3 × 3 agar ringan di HP). Nilai pada sel yang masih tersedia akan dipertahankan saat ukuran diubah. Untuk matriks augmented, kolom terakhir biasanya berisi konstanta.</p>
+<div id="status" class="status" role="status">Matriks 100 × 101 siap. Isi nilai matriks, lalu tekan Hitung RREF.</div>
+</section>
+<section class="panel"><h2>Matriks Input</h2><div class="matrix-wrap" id="inputWrap"></div></section>
+<section class="panel"><h2>Hasil RREF</h2><div id="result" class="output">Hasil akan muncul setelah tombol Hitung RREF ditekan.</div></section>
+<section class="panel"><h2>Langkah Operasi Baris</h2><p class="small">Menampilkan pertukaran baris, pembagian pivot, dan eliminasi. Untuk matriks besar, daftar langkah dapat menjadi panjang.</p><div id="steps" class="step-list"><p class="step-note">Belum ada perhitungan. Masukkan matriks, lalu tekan Hitung RREF untuk melihat operasi baris satu per satu.</p></div></section>
+</main>
+<footer>⚓ Pirate Gauss-Jordan • Mata Kuliah Aljabar</footer>
+<script>
+(() => {
+ const $=id=>document.getElementById(id);
+ let data=[], resultText='', stepText='';
+ const MAX_R=1000, MAX_C=1000;
+ const status=t=>$('status').textContent=t;
+ const fmt=x=>{if(Math.abs(x)<1e-10)x=0; if(!Number.isFinite(x))return String(x); return Number(x.toPrecision(9)).toString()};
+ function dimensions(){
+  let r=Number($('rows').value),c=Number($('cols').value);
+  if(!Number.isInteger(r)||r<1||r>MAX_R||!Number.isInteger(c)||c<1||c>MAX_C)throw Error('Ukuran harus 1–1000 baris dan 1–1000 kolom.');
+  return [r,c];
+ }
+ function render(){
+  const [r,c]=[data.length,data[0]?.length||0];
+  // Gunakan editor teks tab-delimited untuk matriks besar agar browser tidak
+  // perlu membuat sampai satu juta elemen input sekaligus.
+  if(r*c>10000){
+   const editor=document.createElement('textarea');
+   editor.className='large-matrix-editor';
+   editor.id='largeMatrixInput';
+   editor.spellcheck=false;
+   editor.setAttribute('aria-label','Editor matriks besar, pisahkan kolom dengan Tab dan baris dengan Enter');
+   // Avoid constructing a huge 1,000,000-cell text string on mobile.
+   editor.value=data.some(row=>row.some(v=>String(v).trim()!=='')) 
+    ? data.map(row=>row.join('\t')).join('\n') : '';
+   editor.placeholder='Contoh matriks 3×3:\n1\t2\t3\n4\t5\t6\n7\t8\t9\n\nPisahkan kolom dengan Tab dan baris dengan Enter.';
+   editor.style.width='100%';
+   editor.style.minHeight='220px';
+   editor.style.padding='12px';
+   editor.style.border='1px solid #cbd7cc';
+   editor.style.borderRadius='10px';
+   editor.style.font='14px/1.5 ui-monospace,monospace';
+   editor.addEventListener('change',()=>{
+    const lines=editor.value.replace(/\r/g,'').split('\n');
+    data=Array.from({length:r},(_,i)=>Array.from({length:c},(_,j)=>(lines[i]||'').split('\t')[j]??''));
+   });
+   const note=document.createElement('p');note.className='step-note';
+   note.textContent='Mode matriks besar: isi atau tempel data dari Excel. Gunakan Tab untuk memisahkan kolom dan Enter untuk memisahkan baris, lalu klik Hitung RREF.';
+   $('inputWrap').replaceChildren(note,editor);
+   return;
+  }
+  let table=document.createElement('table');table.className='matrix';
+  let thead=document.createElement('thead'),tr=document.createElement('tr');
+  let corner=document.createElement('th');corner.textContent='#';tr.append(corner);
+  for(let j=0;j<c;j++){let th=document.createElement('th');th.textContent=j+1;tr.append(th)}
+  thead.append(tr);table.append(thead);
+  let tbody=document.createElement('tbody');
+  for(let i=0;i<r;i++){
+   let row=document.createElement('tr'),th=document.createElement('th');th.textContent=i+1;row.append(th);
+   for(let j=0;j<c;j++){
+    let td=document.createElement('td'),inp=document.createElement('input');
+    inp.type='text';inp.inputMode='decimal';inp.autocomplete='off';inp.setAttribute('aria-label',`Baris ${i+1} kolom ${j+1}`);
+    inp.value=data[i][j];inp.dataset.r=i;inp.dataset.c=j;
+    inp.addEventListener('change',()=>{data[i][j]=inp.value;});
+    inp.addEventListener('input',()=>{data[i][j]=inp.value;});
+    td.append(inp);row.append(td);
+   }tbody.append(row);
+  }
+  table.append(tbody);$('inputWrap').replaceChildren(table);
+ }
+ function resize(){
+  try{let [r,c]=dimensions(),next=Array.from({length:r},(_,i)=>Array.from({length:c},(_,j)=>data[i]?.[j]??''));
+   data=next;render();$('result').textContent='Hasil akan muncul setelah tombol Hitung RREF ditekan.';$('steps').textContent='Belum ada perhitungan.';
+   $('copyResult').disabled=$('download').disabled=true;resultText='';stepText='';status(`Matriks berhasil dibuat: ${r} × ${c}.`);
+  }catch(e){status(e.message)}
+ }
+ function parse(){
+  let source=data;
+  const largeEditor=$('largeMatrixInput');
+  if(largeEditor){
+   const lines=largeEditor.value.replace(/\r/g,'').split('\n');
+   const r=data.length,c=data[0]?.length||0;
+   source=Array.from({length:r},(_,i)=>{
+    const cells=(lines[i]??'').split('\t');
+    return Array.from({length:c},(_,j)=>cells[j]??'');
+   });
+  }
+  return source.map((row,i)=>row.map((v,j)=>{
+   let s=String(v).trim().replace(',','.');
+   if(s==='')return 0;
+   let n=Number(s);if(!Number.isFinite(n))throw Error(`Nilai pada baris ${i+1}, kolom ${j+1} bukan angka yang valid.`);
+   return n;
+  }));
+ }
+ function cloneMatrix(A){return A.map(row=>row.slice())}
+ function rref(A){
+  const m=A.length,n=A[0].length,eps=1e-10,ops=[];
+  const canSnapshot=m<=12&&n<=13;
+  const snapshots=[];
+  if(canSnapshot)snapshots.push({label:'Matriks awal.',matrix:cloneMatrix(A)});
+  let lead=0,pivots=[];
+  function record(description){
+   ops.push(description);
+   if(canSnapshot)snapshots.push({label:description,matrix:cloneMatrix(A)});
+  }
+  for(let r=0;r<m&&lead<n;r++){
+   let best=r;
+   for(let i=r+1;i<m;i++)if(Math.abs(A[i][lead])>Math.abs(A[best][lead]))best=i;
+   if(Math.abs(A[best][lead])<eps){lead++;r--;continue}
+   if(best!==r){[A[best],A[r]]=[A[r],A[best]];record(`Tukar baris R${r+1} ↔ R${best+1} untuk memilih pivot yang lebih stabil.`)}
+   let p=A[r][lead];
+   if(Math.abs(p-1)>eps){for(let j=0;j<n;j++)A[r][j]/=p;record(`Bagi baris R${r+1} dengan ${fmt(p)} agar pivot menjadi 1.`)}
+   for(let i=0;i<m;i++){
+    if(i===r)continue;let factor=A[i][lead];
+    if(Math.abs(factor)>eps){for(let j=0;j<n;j++)A[i][j]-=factor*A[r][j];record(`R${i+1} ← R${i+1} − (${fmt(factor)})R${r+1}.`)}
+   }
+   pivots.push(lead);lead++;
+  }
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++)if(Math.abs(A[i][j])<eps)A[i][j]=0;
+  if(canSnapshot&&snapshots.length)snapshots[snapshots.length-1].matrix=cloneMatrix(A);
+  return {A,ops,pivots,snapshots,canSnapshot};
+ }
+ function renderSteps(out){
+   const host=$('steps');
+   host.className='step-list';
+   host.replaceChildren();
+
+   if(out.canSnapshot){
+    const details=document.createElement('details');
+    details.className='step-card';
+    details.open=true;
+    const summary=document.createElement('summary');
+    summary.textContent=`Rincian ${out.snapshots.length} langkah (klik untuk tutup/buka)`;
+    details.append(summary);
+
+    const list=document.createElement('ol');
+    list.className='step-items';
+    out.snapshots.forEach((s,i)=>{
+     const item=document.createElement('li');
+     item.className='step-item';
+     const desc=document.createElement('div');
+     desc.className='step-desc';
+     const number=document.createElement('span');
+     number.className='step-num';
+     number.textContent=`Langkah ${i}: `;
+     desc.append(number);
+     desc.append(document.createTextNode(i===0?'Matriks awal.':s.label));
+     item.append(desc);
+
+     const wrap=document.createElement('div');
+     wrap.className='step-matrix-wrap';
+     const table=document.createElement('table');
+     table.className='step-matrix';
+     s.matrix.forEach(row=>{
+      const tr=document.createElement('tr');
+      row.forEach(v=>{
+       const td=document.createElement('td');
+       td.textContent=fmt(v);
+       tr.append(td);
+      });
+      table.append(tr);
+     });
+     wrap.append(table);
+     item.append(wrap);
+     list.append(item);
+    });
+    details.append(list);
+    host.append(details);
+   } else {
+    const intro=document.createElement('div');
+    intro.className='step-note';
+    intro.textContent='Untuk matriks besar (lebih dari 12 × 13), setiap operasi tetap dicantumkan secara berurutan. Matriks setelah setiap operasi tidak ditampilkan agar kalkulator tetap ringan.';
+    host.append(intro);
+    const list=document.createElement('pre');
+    list.className='output';
+    const previewLimit=1000;
+    list.textContent=out.ops.length
+     ? out.ops.slice(0,previewLimit).map((description,i)=>`${i+1}. ${description}`).join('\n') + (out.ops.length>previewLimit?`\n\n… ${out.ops.length-previewLimit} operasi berikutnya tidak ditampilkan di layar. Gunakan Salin hasil atau Unduh hasil .txt untuk melihat daftar lengkap.`:'')
+     : 'Tidak diperlukan operasi baris; matriks sudah dalam bentuk RREF.';
+    host.append(list);
+   }
+  }
+function matrixString(A){return A.map(row=>'[ '+row.map(fmt).join('\t')+' ]').join('\n')}
+ function calculate(){
+  try{
+   const A=parse();
+   if(A.length*A[0].length>=250000 && !confirm('Matriks ini sangat besar. Perhitungan Gauss–Jordan 1000 × 1000 dapat memerlukan waktu lama dan bergantung pada kemampuan perangkat. Lanjutkan?'))return;
+   status('Sedang menghitung RREF…');
+   // Yield once so the status updates before the calculation begins.
+   setTimeout(()=>{
+    try{
+     let out=rref(A),rank=out.pivots.length;
+     resultText=`RREF (${A.length} × ${A[0].length})\n${matrixString(out.A)}\n\nRank matriks: ${rank}\nKolom pivot: ${out.pivots.map(x=>x+1).join(', ')||'Tidak ada'}`;
+     stepText=out.ops.length?out.ops.map((s,i)=>`${i+1}. ${s}`).join('\n'):'Tidak diperlukan operasi baris; matriks sudah dalam bentuk RREF.';
+     $('result').textContent=resultText;renderSteps(out);
+     $('copyResult').disabled=$('download').disabled=false;
+     status(`Perhitungan selesai. Ukuran ${A.length} × ${A[0].length}; jumlah pivot/rank = ${rank}; operasi baris = ${out.ops.length}.`);
+    }catch(e){status('Gagal menghitung: '+e.message)}
+   },20);
+  }catch(e){status(e.message)}
+ }
+ async function copy(text){try{await navigator.clipboard.writeText(text);status('Berhasil disalin ke clipboard.')}catch(e){status('Clipboard tidak tersedia. Pilih dan salin teks secara manual.');}}
+ function toTSV(){return data.map(row=>row.join('\t')).join('\n')}
+ async function paste(){
+  try{
+   let txt=await navigator.clipboard.readText();if(!txt.trim())throw Error('Clipboard kosong.');
+   let rows=txt.trim().split(/\r?\n/).map(line=>line.split(/\t|,/));
+   let r=Math.min(MAX_R,Math.max(data.length,rows.length)),c=Math.min(MAX_C,Math.max(data[0].length,...rows.map(x=>x.length)));
+   data=Array.from({length:r},(_,i)=>Array.from({length:c},(_,j)=>rows[i]?.[j]??data[i]?.[j]??''));
+   $('rows').value=r;$('cols').value=c;render();status(`Data ditempel. Ukuran matriks sekarang ${r} × ${c}.`);
+  }catch(e){status(e.message||'Tidak dapat membaca clipboard.')}
+ }
+ $('resize').onclick=resize;$('calculate').onclick=calculate;
+ $('zeros').onclick=()=>{data=data.map(row=>row.map(()=>'0'));render();status('Semua elemen diisi 0.')};
+ $('reset').onclick=()=>{data=Array.from({length:3},()=>Array(3).fill(''));$('rows').value=3;$('cols').value=3;render();$('result').textContent='Hasil akan muncul setelah tombol Hitung RREF ditekan.';$('steps').textContent='Belum ada perhitungan.';$('copyResult').disabled=$('download').disabled=true;resultText='';stepText='';status('Matriks direset ke ukuran 3 × 3. Batas maksimum 1000 × 1000.')};
+ $('copyInput').onclick=()=>copy(toTSV());
+ $('copyResult').onclick=()=>copy(resultText+'\n\nLANGKAH OPERASI\n'+stepText);
+ $('paste').onclick=paste;
+ $('download').onclick=()=>{let blob=new Blob([resultText+'\n\nLANGKAH OPERASI\n'+stepText],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hasil-kalkulator-manda-winti.txt';a.click();URL.revokeObjectURL(url)};
+ data=Array.from({length:3},()=>Array(3).fill(''));render();
+})();
+</script>
+</body></html>
